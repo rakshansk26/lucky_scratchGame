@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#101523">
+  <title>Lucky Scratch</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #101523;
+      color: #f7f8fc;
+      font-synthesis: none;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 18px 40px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(108, 91, 237, .2), transparent 48%),
+        #101523;
+    }
+
+    main { width: min(100%, 560px); margin: 0 auto; }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 48px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon { font-size: 27px; }
+    .brand-name { font-size: 18px; font-weight: 800; letter-spacing: -.5px; }
+
+    .wallet {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 15px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px;
+      background: rgba(255,255,255,.07);
+      font-weight: 750;
+    }
+
+    .wallet span:last-child { min-width: 3ch; text-align: right; }
+    .intro { margin-bottom: 26px; text-align: center; }
+    .eyebrow { color: #a99eff; font-size: 12px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(30px, 8vw, 42px); letter-spacing: -1.6px; }
+    .subtitle { margin: 0; color: #9da5ba; font-size: 15px; }
+
+    .scratch-card {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      height: 280px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 24px;
+      background: #20283a;
+      box-shadow: 0 24px 70px rgba(0,0,0,.32);
+      touch-action: none;
+      user-select: none;
+    }
+
+    .prize {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--tier-color) 28%, #20283a), #20283a 70%);
+      text-align: center;
+    }
+
+    .prize-gem { font-size: 42px; filter: drop-shadow(0 5px 16px color-mix(in srgb, var(--tier-color) 55%, transparent)); }
+    .prize-tier { color: var(--tier-color); font-size: 15px; font-weight: 850; letter-spacing: 2px; text-transform: uppercase; }
+    .prize-amount { font-size: clamp(48px, 13vw, 66px); font-weight: 900; letter-spacing: -3px; line-height: 1; }
+    .prize-caption { color: #b7bfd1; font-size: 14px; }
+
+    #scratchCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .card-label {
+      position: absolute;
+      z-index: 1;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      padding: 0 20px;
+      color: white;
+      text-align: center;
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      text-shadow: 0 2px 9px rgba(0,0,0,.35);
+    }
+
+    .card-label strong { display: block; font-size: 24px; }
+    .card-label span { display: block; margin-top: 7px; color: rgba(255,255,255,.8); font-size: 13px; }
+    .scratch-card.revealed #scratchCanvas, .scratch-card.revealed .card-label { display: none; }
+
+    .message {
+      min-height: 25px;
+      margin: 18px 0 20px;
+      color: #b3bbce;
+      font-size: 14px;
+      text-align: center;
+    }
+
+    .new-card {
+      display: block;
+      width: 100%;
+      padding: 15px 20px;
+      border: 0;
+      border-radius: 14px;
+      background: linear-gradient(100deg, #8270ff, #a663ff);
+      color: white;
+      cursor: pointer;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 10px 26px rgba(130,112,255,.24);
+      transition: transform .15s ease, filter .15s ease;
+    }
+
+    .new-card:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .new-card:active { transform: translateY(1px); }
+
+    .tiers {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-top: 34px;
+    }
+
+    .tier {
+      min-width: 0;
+      padding: 12px 4px;
+      border: 1px solid rgba(255,255,255,.08);
+      border-radius: 13px;
+      background: rgba(255,255,255,.035);
+      text-align: center;
+    }
+
+    .tier-icon { display: block; margin-bottom: 5px; font-size: 20px; }
+    .tier-name { display: block; font-size: 11px; font-weight: 800; }
+    .tier-value { display: block; margin-top: 4px; color: #929bb0; font-size: 10px; }
+    .wood { color: #c28a57; }
+    .bronze { color: #d18458; }
+    .silver { color: #c9d4e5; }
+    .gold { color: #ffd05c; }
+    .diamond { color: #72e6f4; }
+
+    @media (max-width: 390px) {
+      body { padding-inline: 12px; }
+      .scratch-card { height: 250px; }
+      .tiers { gap: 5px; }
+      .tier { padding-inline: 2px; }
+      .tier-name { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><span class="brand-icon" aria-hidden="true">🍀</span><span class="brand-name">Lucky Scratch</span></div>
+      <div class="wallet" aria-label="Your coin balance"><span aria-hidden="true">🪙</span><span id="coinBalance">0</span></div>
+    </header>
+
+    <section class="intro">
+      <div class="eyebrow">Your lucky moment</div>
+      <h1>Scratch &amp; win!</h1>
+      <p class="subtitle">Rub the card to reveal your prize.</p>
+    </section>
+
+    <section class="scratch-card" id="scratchCard" aria-label="Scratch card">
+      <div class="prize" id="prize">
+        <div class="prize-gem" id="prizeGem" aria-hidden="true"></div>
+        <div class="prize-tier" id="prizeTier"></div>
+        <div class="prize-amount"><span id="prizeAmount"></span> <span aria-hidden="true">🪙</span></div>
+        <div class="prize-caption">You won coins!</div>
+      </div>
+      <div class="card-label"><strong>SCRATCH HERE</strong><span>Find out what's waiting for you ✨</span></div>
+      <canvas id="scratchCanvas" aria-label="Scratch this layer to reveal your prize"></canvas>
+    </section>
+
+    <button class="new-card" id="newCard" type="button">Get a new card</button>
+    <p class="message" id="message" aria-live="polite">Scratch the card to reveal your prize!</p>
+
+    <section class="tiers" aria-label="Prize levels">
+      <div class="tier"><span class="tier-icon wood">🪵</span><span class="tier-name wood">Wood</span><span class="tier-value">5–20 coins</span></div>
+      <div class="tier"><span class="tier-icon bronze">🥉</span><span class="tier-name bronze">Bronze</span><span class="tier-value">25–60 coins</span></div>
+      <div class="tier"><span class="tier-icon silver">🥈</span><span class="tier-name silver">Silver</span><span class="tier-value">70–150 coins</span></div>
+      <div class="tier"><span class="tier-icon gold">🥇</span><span class="tier-name gold">Gold</span><span class="tier-value">200–500 coins</span></div>
+      <div class="tier"><span class="tier-icon diamond">💎</span><span class="tier-name diamond">Diamond</span><span class="tier-value">600–1,000</span></div>
+    </section>
+  </main>
+
+  <script>
+    const tiers = [
+      { name: "Wood", icon: "🪵", color: "#c28a57", min: 5, max: 20, weight: 42 },
+      { name: "Bronze", icon: "🥉", color: "#d18458", min: 25, max: 60, weight: 28 },
+      { name: "Silver", icon: "🥈", color: "#c9d4e5", min: 70, max: 150, weight: 17 },
+      { name: "Gold", icon: "🥇", color: "#ffd05c", min: 200, max: 500, weight: 10 },
+      { name: "Diamond", icon: "💎", color: "#72e6f4", min: 600, max: 1000, weight: 3 }
+    ];
+
+    const card = document.getElementById("scratchCard");
+    const canvas = document.getElementById("scratchCanvas");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    const message = document.getElementById("message");
+    let balance = 0;
+    let isScratching = false;
+    let isRevealed = false;
+    let lastPoint = null;
+
+    function choosePrize() {
+      const totalWeight = tiers.reduce((total, tier) => total + tier.weight, 0);
+      let roll = Math.random() * totalWeight;
+      for (const tier of tiers) {
+        roll -= tier.weight;
+        if (roll < 0) return { tier, amount: Math.floor(Math.random() * (tier.max - tier.min + 1)) + tier.min };
+      }
+      return tiers[0];
+    }
+
+    function newCard() {
+      const prize = choosePrize();
+      isRevealed = false;
+      lastPoint = null;
+      card.classList.remove("revealed");
+      document.getElementById("prize").style.setProperty("--tier-color", prize.tier.color);
+      document.getElementById("prizeGem").textContent = prize.tier.icon;
+      document.getElementById("prizeTier").textContent = prize.tier.name + " prize";
+      document.getElementById("prizeAmount").textContent = prize.amount.toLocaleString();
+      card.dataset.amount = prize.amount;
+      message.textContent = "Scratch the card to reveal your prize!";
+      drawCover();
+    }
+
+    function drawCover() {
+      const rect = card.getBoundingClientRect();
+      const pixelRatio = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * pixelRatio);
+      canvas.height = Math.round(rect.height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+      const gradient = context.createLinearGradient(0, 0, rect.width, rect.height);
+      gradient.addColorStop(0, "#8270ff");
+      gradient.addColorStop(.52, "#6653da");
+      gradient.addColorStop(1, "#9a69ef");
+      context.globalCompositeOperation = "source-over";
+      context.fillStyle = gradient;
+      context.fillRect(0, 0, rect.width, rect.height);
+
+      context.globalAlpha = .12;
+      context.strokeStyle = "#fff";
+      context.lineWidth = 1;
+      for (let x = -rect.height; x < rect.width + rect.height; x += 22) {
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x + rect.height, rect.height);
+        context.stroke();
+      }
+      context.globalAlpha = 1;
+      context.globalCompositeOperation = "destination-out";
+    }
+
+    function getPoint(event) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    }
+
+    function scratch(point) {
+      context.globalCompositeOperation = "destination-out";
+      context.lineWidth = 42;
+      context.lineCap = "round";
+      context.lineJoin = "round";
+      context.beginPath();
+      if (lastPoint) {
+        context.moveTo(lastPoint.x, lastPoint.y);
+        context.lineTo(point.x, point.y);
+      } else {
+        context.moveTo(point.x, point.y);
+        context.lineTo(point.x + .1, point.y + .1);
+      }
+      context.stroke();
+      lastPoint = point;
+      checkReveal();
+    }
+
+    function checkReveal() {
+      const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+      let cleared = 0;
+      for (let i = 3; i < pixels.length; i += 4) {
+        if (pixels[i] < 128) cleared++;
+      }
+      if (cleared / (pixels.length / 4) >= .38) revealPrize();
+    }
+
+    function revealPrize() {
+      if (isRevealed) return;
+      isRevealed = true;
+      card.classList.add("revealed");
+      balance += Number(card.dataset.amount);
+      document.getElementById("coinBalance").textContent = balance.toLocaleString();
+      message.textContent = "Nice! " + Number(card.dataset.amount).toLocaleString() + " coins added to your balance.";
+    }
+
+    canvas.addEventListener("pointerdown", (event) => {
+      if (isRevealed) return;
+      isScratching = true;
+      canvas.setPointerCapture(event.pointerId);
+      scratch(getPoint(event));
+    });
+
+    canvas.addEventListener("pointermove", (event) => {
+      if (isScratching && !isRevealed) scratch(getPoint(event));
+    });
+
+    function stopScratching() {
+      isScratching = false;
+      lastPoint = null;
+    }
+
+    canvas.addEventListener("pointerup", stopScratching);
+    canvas.addEventListener("pointercancel", stopScratching);
+    document.getElementById("newCard").addEventListener("click", newCard);
+    window.addEventListener("resize", () => {
+      if (!isRevealed) drawCover();
+    });
+
+    newCard();
+  </script>
+</body>
+</html>
